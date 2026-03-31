@@ -1,80 +1,127 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick start"
+description: "Create your first bookable event and embed it on a WordPress page."
 ---
 
-## Get started in three steps
+This guide walks you through the complete workflow — from creating an event in the admin to a customer completing a booking through WooCommerce checkout.
 
-Get your documentation site running locally and make your first customization.
+<Warning>
+  WooCommerce must be installed and active before proceeding. All booking payments are processed through WooCommerce.
+</Warning>
 
-### Step 1: Set up your local environment
+## Before you begin
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Make sure you have already [installed and activated WPBooking](/installation). You should see the **WPBooking** menu in your WordPress admin sidebar.
 
-### Step 2: Deploy your changes
+## Create your first booking
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Create an event">
+    Go to **WPBooking → Events → Add New**.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    Give the event a descriptive **title** — this is the internal post title used in the admin list.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    In the **Event settings** metabox on the right, fill in the following fields:
 
-### Step 3: Go live
+    | Field | Description |
+    | :--- | :--- |
+    | **Price** | Base price for the event (numeric, e.g. `25.00`) |
+    | **Hour start** | Start time displayed on the calendar (e.g. `10:00`) |
+    | **Hour end** | End time displayed on the calendar (e.g. `12:00`) |
+    | **Enable the event** | Check this to make the event visible on the calendar (`_enabled`) |
+    | **Allow reservations** | Check this to let customers book the event (`_can_reserve`) |
+    | **Order** | Controls the display order when multiple events appear on the same date |
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    In the **Calendar title** metabox, enter a short label. This is the text shown directly on the calendar tile — keep it brief (e.g. `Morning Tour`). The field is stored as `_calendar_title`.
+
+    <Tip>
+      Use the **Event color** and **Event text color** pickers to assign a distinct background and text color to each event. Colors appear on the calendar tiles, making it easy for customers to distinguish events at a glance.
+    </Tip>
+
+    Click **Publish** to save the event.
+  </Step>
+
+  <Step title="Create a person type">
+    Go to **WPBooking → Persons → Add New**.
+
+    Set the **title** to the attendee type name, for example `Adult` or `Child`.
+
+    In the sidebar metaboxes, configure:
+
+    | Field | Description |
+    | :--- | :--- |
+    | **Price** | Additional price charged per person of this type (`_price`) |
+    | **Min** | Minimum quantity a customer must select (`_min`) |
+    | **Max** | Maximum quantity a customer can select (`_max`) |
+    | **Order** | Display order in the booking modal |
+    | **Assign to events** | Check the event(s) this person type applies to (`_assigned_events`) |
+
+    Check the event you created in step 1 under **Assign to events**.
+
+    Click **Publish** to save.
+  </Step>
+
+  <Step title="Create a service (optional)">
+    Services are optional add-ons a customer can include with their booking — for example, equipment rental or a guided commentary.
+
+    Go to **WPBooking → Services → Add New**.
+
+    Set the **title** to the service name, for example `Audio Guide`.
+
+    In the sidebar metaboxes, configure:
+
+    | Field | Description |
+    | :--- | :--- |
+    | **Price** | Price for the service (`_price`) |
+    | **Price per ticket** | Check to multiply the price by the number of persons selected |
+    | **Min / Max** | Quantity limits for the service |
+    | **Show service price** | Whether to display the price in the booking modal |
+    | **Show quantity selector** | Whether to show a quantity input in the booking modal |
+    | **Assign to events** | Check the event(s) this service should appear on |
+
+    You can also add multiple **service options** (sub-variants with individual descriptions and prices) using the **Service Options** metabox.
+
+    Check the event you created in step 1 under **Assign to events**, then click **Publish**.
+  </Step>
+
+  <Step title="Embed the calendar on a page">
+    Go to **Pages → Add New** (or edit an existing page).
+
+    Add the following shortcode anywhere in the page content:
+
+    ```
+    [wpbooking_calendar]
+    ```
+
+    Publish or update the page. The calendar will render on the front end, displaying all enabled events that have `_can_reserve` set.
+  </Step>
+
+  <Step title="Test a booking">
+    Visit the page on the front end. You should see the calendar with your event appearing on the available dates.
+
+    1. Click a date that has your event.
+    2. A booking modal opens — select the number of persons for each person type you created.
+    3. If you added a service, it appears in the modal as an optional add-on.
+    4. Click **Add to cart**.
+    5. WooCommerce adds the booking as a cart item. Proceed through the standard WooCommerce checkout to complete the payment.
+
+    After checkout, the order appears in **WooCommerce → Orders** and the booking is recorded.
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Shortcodes" icon="code" href="/shortcodes/calendar">
+    Explore all available shortcodes, including parking and gift vouchers
+  </Card>
+  <Card title="Events" icon="calendar" href="/concepts/events">
+    Learn about all event configuration options in depth
+  </Card>
+  <Card title="Persons" icon="users" href="/concepts/persons">
+    Configure person types, pricing, and quantity rules
+  </Card>
+  <Card title="Services" icon="wrench" href="/concepts/services">
+    Add optional service add-ons to your events
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

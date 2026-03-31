@@ -1,0 +1,53 @@
+---
+title: "Events"
+description: "Events are the core scheduling unit in WPBooking — each one represents a bookable activity with dates, times, and capacity."
+---
+
+## What is an event?
+
+An event is a WordPress **Custom Post Type** registered under the key `wpbooking_event`. It represents a single bookable activity — a tour, class, workshop, or any other time-bound offering — that appears as a color-coded block on your frontend calendar.
+
+Each event is created and configured in the WordPress admin under **WPBooking → Events**. The post's title becomes the default event name, and a rich set of metadata controls how it appears on the calendar and whether customers can book it.
+
+Calendar instances are stored separately from event posts. An event post defines the *template* (name, price, times, colors), while calendar entries — created via the admin calendar view — define *when* that event occurs. The same event post can be scheduled on multiple dates.
+
+## Event fields
+
+| Field | Meta key | Description |
+|---|---|---|
+| **Title** | *(post title)* | The event name shown in the booking detail view and page title. |
+| **Calendar title** | `_calendar_title` | Optional shorter label displayed on the calendar block. When set, it takes priority over the post title on the calendar. |
+| **Price** | `_price` | Base price for the event. Used as the starting point for total price calculation at checkout. |
+| **Hour start** | `_hour_start` | Start time shown in booking confirmations and cart line items (e.g., `09:00`). |
+| **Hour end** | `_hour_end` | End time shown in booking confirmations and cart line items (e.g., `11:00`). |
+| **Enabled** | `_enabled` | When set to `1`, the event is visible on the frontend calendar. Events with `_enabled` set to `0` are filtered out of the calendar API response entirely. |
+| **Can reserve** | `_can_reserve` | When set to `1`, clicking the calendar block navigates the customer to the event's booking page. When disabled, the event is display-only. |
+| **Order** | `_order` | Integer used to sort events that share the same date on the calendar. Lower numbers appear first. |
+| **Color** | `_color` | Background color of the calendar block. Accepts a hex value; defaults to `#ff0000`. |
+| **Text color** | `_text_color` | Text color of the calendar block label. Accepts a hex value; defaults to `#000000`. |
+
+## How events appear on the calendar
+
+The frontend calendar fetches events from the REST endpoint `GET /wpbooking/v1/events`. Each event block is rendered using the `_color` and `_text_color` values, so you can visually distinguish event types at a glance.
+
+The label displayed on the block is resolved as follows:
+
+1. If `_calendar_title` is set, that value is used.
+2. Otherwise, the post title is used.
+
+When the **Individual days** option is enabled in the plugin settings, multi-day events are split into one block per day. This gives customers a clearer view of availability when selecting a specific date.
+
+<Note>
+Past events are hidden from the frontend calendar by default. You can change this with the **Allow past events** option in **WPBooking → Settings**.
+</Note>
+
+## The relationship between events, persons, and services
+
+An event post is the anchor that connects all booking data together:
+
+- **Person types** (`wpbooking_person`) are assigned to one or more events via `_assigned_events`. They define who can attend and at what price.
+- **Services** (`wpbooking_service`) are also assigned to events via `_assigned_events`. They appear in the booking form as optional add-ons.
+
+When a customer opens a booking page, WPBooking loads all person types and services whose `_assigned_events` array includes the current event's post ID. The customer selects quantities, and the total is calculated from the event base price, person prices, and any selected services.
+
+You do not need to configure pricing on the event itself if all pricing is handled through person types. The event's `_price` field is available as a base price but is not required for a valid booking.

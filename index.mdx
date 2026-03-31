@@ -1,97 +1,42 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "WPBooking"
+description: "A visual booking calendar for WordPress, fully integrated with WooCommerce. Manage events, persons, and services — and accept payments — without leaving WordPress."
 ---
 
-## Setting up
+WPBooking adds an interactive booking calendar to your WordPress site. Configure your availability, set up ticketing with person types and add-on services, and let customers book and pay — all through WooCommerce.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/installation">
+    Install WPBooking and create your first bookable event in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Shortcodes" icon="code" href="/shortcodes/calendar">
+    Embed the booking calendar, parking form, and gift voucher shop on any page
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Core concepts" icon="book-open" href="/concepts/events">
+    Understand Events, Persons, and Services — the building blocks of every booking
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="REST API" icon="webhook" href="/advanced/rest-api">
+    Read and manage events programmatically via the built-in REST API
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Get up and running
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install the plugin">
+    Upload the `WPBooking` folder to `/wp-content/plugins/` and activate it from the WordPress **Plugins** screen. WooCommerce must be active.
+  </Step>
+  <Step title="Create an event">
+    Go to **WPBooking → Events → Add New**. Give the event a title, enable it, set an hour range, and assign a price.
+  </Step>
+  <Step title="Add person types">
+    Go to **WPBooking → Persons → Add New**. Create at least one type (e.g., *Adult*), set a price, and assign it to your event.
+  </Step>
+  <Step title="Embed the calendar">
+    Edit any WordPress page and add the shortcode `[wpbooking_calendar]`. Publish — your customers can now browse and book.
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  WooCommerce handles all payment processing. Make sure at least one WooCommerce payment gateway is configured before going live.
+</Note>

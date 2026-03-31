@@ -1,0 +1,109 @@
+---
+title: "Multi-language support"
+description: "WPBooking includes translations for Spanish, Catalan, and French, and is compatible with WPML for multilingual sites."
+---
+
+WPBooking ships with built-in translations and supports both WPML and Polylang for multilingual WordPress sites. All user-facing strings in the plugin pass through a single translation function, making it straightforward to add new languages.
+
+## Built-in languages
+
+Translation files are located in the `lang/` directory of the plugin. Three languages are included out of the box:
+
+| Language | Code | File |
+|---|---|---|
+| Spanish | `es` | `lang/es.php` |
+| Catalan | `ca` | `lang/ca.php` |
+| French | `fr` | `lang/fr.php` |
+
+If none of these match the active language, WPBooking falls back to English by returning the original string key unchanged.
+
+## Language detection order
+
+WPBooking determines the active language once, during the `plugins_loaded` action, and stores it in the `LANG_WPBOOKING` constant. The detection follows this priority order:
+
+<Steps>
+  <Step title="WPML">
+    If the `ICL_LANGUAGE_CODE` constant is defined (set by WPML when active), its value is used as the language code.
+  </Step>
+  <Step title="Polylang">
+    If the `pll_current_language()` function exists (provided by Polylang when active), its return value is used.
+  </Step>
+  <Step title="WordPress locale">
+    If neither WPML nor Polylang is active, WPBooking calls `get_locale()` and uses the WordPress site locale as the language code.
+  </Step>
+</Steps>
+
+The resolved code is matched against a file in `lang/{code}.php`. If no file exists for that code, an empty translations array is used and all strings display in English.
+
+## The `__wpb()` translation function
+
+All translatable strings in WPBooking are wrapped in the `__wpb()` function. It loads the language file once per request (using a static cache) and returns the translated string for the given key. If no translation exists for the key, the key itself is returned as-is.
+
+```php
+// Returns the translated string, or the key if no translation found
+__wpb('Reserve')        // → "Réserver" (French), "Reservar" (Spanish), "Reserve" (English fallback)
+__wpb('Settings')       // → "Configuración" (Spanish), "Paramètres" (French)
+__wpb('Buy Gift Voucher') // → "Comprar Vale Regalo" (Spanish), "Acheter un bon cadeau" (French)
+```
+
+This design means adding a new language never requires modifying plugin code — only a new file in `lang/`.
+
+## Flatpickr datepicker localization
+
+The booking form uses the Flatpickr datepicker library for date selection. WPBooking automatically loads a locale-specific Flatpickr script based on the resolved `LANG_WPBOOKING` value:
+
+```
+assets/js/datepicker/flatpickr-{lang}.js
+```
+
+For example, a French site loads `flatpickr-fr.js`, which displays month names, day names, and week start in French. If no locale file exists for the resolved language, the datepicker defaults to English.
+
+## WPML: filtering events by language
+
+On multilingual WPML sites, the same event may exist in multiple language versions. WPBooking provides the `slave_language` setting (**WPBooking → Settings → Base language for events**) to control which language version is used as the authoritative source for calendar events.
+
+When a language code is entered in that field:
+
+- The calendar API checks the WPML language of each event's linked post using the `wpml_post_language_details` filter.
+- Only events whose post was originally created in the slave language are included.
+- Translated versions of those posts are then fetched and displayed in the visitor's active language using the `wpml_object_id` filter.
+
+This means your editorial workflow can be: create all events in Spanish (slave language `es`), translate them to Catalan and French via WPML, and the calendar will automatically show each visitor the correct translation.
+
+<Note>
+  The `slave_language` filter only applies when WPML is active (`ICL_SITEPRESS_VERSION` is defined). It has no effect on sites without WPML.
+</Note>
+
+## Adding a new language
+
+To add a translation for a language not included in the plugin, create a new PHP file in the `lang/` directory named with the locale code:
+
+```
+lang/de.php    ← German
+lang/it.php    ← Italian
+lang/pt.php    ← Portuguese
+```
+
+The file must return an associative PHP array where each key is the original English string and each value is the translation. Here is an excerpt from `lang/es.php` showing the expected format:
+
+```php
+<?php
+return [
+    'Events'        => 'Eventos',
+    'Settings'      => 'Configuración',
+    'Reserve'       => 'Reservar',
+    'Date'          => 'Fecha',
+    'Price'         => 'Precio',
+    'Buy Gift Voucher' => 'Comprar Vale Regalo',
+    'Total price'   => 'Precio total',
+    'Tickets'       => 'Entradas',
+    'Coupon'        => 'Cupón',
+    // ... all other keys
+];
+```
+
+You only need to include keys you want to translate. Any key not present in the array falls back to the English string automatically.
+
+<Tip>
+  Use `lang/es.php` or `lang/ca.php` as a starting template — they contain the full set of keys used by the plugin. Copy one, rename it to your locale code, and replace the values with your translations.
+</Tip>

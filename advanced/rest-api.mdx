@@ -1,0 +1,256 @@
+---
+title: "REST API"
+description: "WPBooking exposes a REST API at /wp-json/wpbooking/v1/ for reading and managing events programmatically."
+---
+
+WPBooking registers its REST API routes under the `wpbooking/v1` namespace using the standard WordPress REST API infrastructure. All endpoints are available at `/wp-json/wpbooking/v1/`.
+
+Events are stored as a flat associative array in the `wpbooking_events` WordPress option, keyed by event instance ID. Each entry represents a single calendar occurrence — not a WordPress post.
+
+---
+
+## GET /wp-json/wpbooking/v1/events
+
+Retrieve calendar event instances within a date range. This endpoint is public and requires no authentication.
+
+### Query parameters
+
+<ParamField query="start" type="string" required>
+  Start of the date range filter in `Y-m-d` format (e.g. `2026-04-01`). Events that end before this date are excluded.
+</ParamField>
+
+<ParamField query="end" type="string" required>
+  End of the date range filter in `Y-m-d` format (e.g. `2026-04-30`). Events that start after this date are excluded.
+</ParamField>
+
+<ParamField query="is_admin" type="string">
+  Pass `1` to request the admin view. In admin mode, the `individual_days` split behavior is disabled and clickable URLs are not appended to events.
+</ParamField>
+
+<ParamField query="lang" type="string">
+  A language code (e.g. `es`, `en`) used to fetch WPML-translated event titles and post data. Falls back to the default post title when no translation is found.
+</ParamField>
+
+### Response
+
+Returns an array of event objects. Each object contains the following fields:
+
+<ResponseField name="id" type="string" required>
+  The event instance ID. When `individual_days` splitting is active, this is derived from the original ID suffixed with the date (e.g. `ev_abc123_20260415`).
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  The event title. When a WPML translation exists for the requested `lang`, the translated calendar title (`_calendar_title` post meta) or post title is used.
+</ResponseField>
+
+<ResponseField name="start" type="string" required>
+  Event start date in `Y-m-d` format.
+</ResponseField>
+
+<ResponseField name="end" type="string" required>
+  Event end date in `Y-m-d` format. Falls back to `start` when no end date is set.
+</ResponseField>
+
+<ResponseField name="color" type="string" required>
+  Background color for the calendar entry, read from the `_color` post meta of the linked event post. Defaults to `#ff0000`.
+</ResponseField>
+
+<ResponseField name="textColor" type="string" required>
+  Text color for the calendar entry, read from the `_text_color` post meta. Defaults to `#000000`.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Always `wpbooking_event`.
+</ResponseField>
+
+<ResponseField name="eventPostId" type="integer" required>
+  The WordPress post ID of the linked `wpbooking_event` CPT post.
+</ResponseField>
+
+<ResponseField name="order" type="integer" required>
+  Display priority for sorting events on the same day. Read from the `_order` post meta.
+</ResponseField>
+
+<ResponseField name="url" type="string">
+  Present only in non-admin responses when the event's linked post has `_can_reserve = 1`, `block_current_day` is not blocking today, and `show_modal_on_click` is disabled. The URL points to the event booking page with an encoded date parameter: `?d={encoded_date}`.
+</ResponseField>
+
+### Example
+
+```bash
+curl "https://example.com/wp-json/wpbooking/v1/events?start=2026-04-01&end=2026-04-30"
+```
+
+---
+
+## POST /wp-json/wpbooking/v1/events
+
+Create or update a calendar event instance. This endpoint requires `manage_options` capability (WordPress administrator).
+
+### Authentication
+
+Authenticate using a WordPress REST nonce in the `X-WP-Nonce` header. The nonce is available on the frontend as `WPBookingData.nonce`, which is output by `wp_localize_script` using `wp_create_nonce('wp_rest')`.
+
+```php
+wp_localize_script('script-wpbooking', 'WPBookingData', [
+    'nonce' => wp_create_nonce('wp_rest'),
+    // ...
+]);
+```
+
+Access it in JavaScript as `WPBookingData.nonce`.
+
+### Request body
+
+Send a JSON object with the following fields:
+
+<ParamField body="id" type="string">
+  The event instance ID. If omitted or empty, a new ID is auto-generated using `uniqid('ev_')`. If you supply an existing ID, the corresponding event is overwritten.
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Display title for the calendar event.
+</ParamField>
+
+<ParamField body="start" type="string" required>
+  Start date in `Y-m-d` format. Must not be in the past unless the `allow_past_events` option is enabled in plugin settings.
+</ParamField>
+
+<ParamField body="end" type="string" required>
+  End date in `Y-m-d` format.
+</ParamField>
+
+<ParamField body="eventPostId" type="integer" required>
+  The WordPress post ID of the `wpbooking_event` CPT post to link this instance to. Must not be empty.
+</ParamField>
+
+<ParamField body="color" type="string">
+  Background color override in hex format (e.g. `#3a86ff`).
+</ParamField>
+
+<ParamField body="textColor" type="string">
+  Text color override in hex format (e.g. `#ffffff`).
+</ParamField>
+
+### Validation
+
+The endpoint enforces two rules before saving:
+
+- **Past date**: if `allow_past_events` is disabled and `start` is before today, the request is rejected.
+- **Missing post link**: `eventPostId` must not be empty.
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the event was saved; `false` when validation failed.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable result message.
+</ResponseField>
+
+<ResponseField name="event" type="object">
+  The full saved event object. Present only when `success` is `true`.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X POST "https://example.com/wp-json/wpbooking/v1/events" \
+  -H "Content-Type: application/json" \
+  -H "X-WP-Nonce: YOUR_NONCE_HERE" \
+  -d '{
+    "title": "Morning session",
+    "start": "2026-05-10",
+    "end": "2026-05-10",
+    "eventPostId": 42,
+    "color": "#3a86ff",
+    "textColor": "#ffffff"
+  }'
+```
+
+**Success response:**
+
+```json
+{
+  "success": true,
+  "message": "Event saved successfully",
+  "event": {
+    "id": "ev_6634abc12",
+    "title": "Morning session",
+    "start": "2026-05-10",
+    "end": "2026-05-10",
+    "color": "#3a86ff",
+    "textColor": "#ffffff",
+    "type": "wpbooking_event",
+    "eventPostId": 42
+  }
+}
+```
+
+**Validation failure response:**
+
+```json
+{
+  "success": false,
+  "message": "Start date cannot be in the past"
+}
+```
+
+---
+
+## DELETE /wp-json/wpbooking/v1/events/{id}
+
+Delete a calendar event instance by its ID. This endpoint requires `manage_options` capability.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  The event instance ID to delete. This is the key used in the `wpbooking_events` option array — **not** the WordPress post ID of the linked event post.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the event was found and deleted.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  Human-readable confirmation message.
+</ResponseField>
+
+Returns a `404 WP_Error` when no event with the given ID exists.
+
+### Example
+
+```bash
+curl -X DELETE "https://example.com/wp-json/wpbooking/v1/events/ev_6634abc12" \
+  -H "X-WP-Nonce: YOUR_NONCE_HERE"
+```
+
+**Success response:**
+
+```json
+{
+  "success": true,
+  "message": "Event deleted successfully"
+}
+```
+
+---
+
+## Date encoding helper
+
+The `wpbooking_encrypt_date()` function encodes a date string for use in booking URLs. It applies a URL-safe Base64 encoding:
+
+```php
+function wpbooking_encrypt_date($date) {
+    return rtrim(strtr(base64_encode($date), '+/', '-_'), '=');
+}
+```
+
+The standard `+`, `/`, and `=` characters are replaced with `-`, `_`, and nothing respectively, making the result safe to use in query string parameters without percent-encoding. Booking page URLs are constructed as:
+
+```
+https://example.com/event-slug/?d={wpbooking_encrypt_date($date)}
+```

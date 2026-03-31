@@ -1,0 +1,116 @@
+---
+title: "Plugin settings"
+description: "Configure WPBooking behavior from the Settings screen in the WordPress admin."
+---
+
+All plugin-level behavior is controlled from **WPBooking → Settings** in the WordPress admin. Settings are stored in the `wpbooking_options` WordPress option and read throughout the plugin at runtime — no cache flush is required after saving.
+
+## Available settings
+
+### Calendar display
+
+<AccordionGroup>
+  <Accordion title="Allow adding and showing past events">
+    **Option key:** `allow_past_events`
+
+    **Type:** Checkbox
+
+    When enabled, events whose end date has already passed remain visible on the calendar, and the calendar's start range is not restricted to the current month. Administrators can also schedule new events on past dates.
+
+    When disabled (the default), the calendar starts from the first day of the current month and past events are automatically filtered out from both the admin view and the public frontend.
+  </Accordion>
+
+  <Accordion title="Events on individual dates">
+    **Option key:** `individual_days`
+
+    **Type:** Checkbox
+
+    When enabled, multi-day events are split into individual single-day entries on the **public** calendar. Each day appears as its own event tile, making it easier for customers to select a specific date within a range.
+
+    This setting only affects the frontend calendar — the admin view always shows events in their original date range.
+  </Accordion>
+
+  <Accordion title="Show modal with event information instead of the event page">
+    **Option key:** `show_modal_on_click`
+
+    **Type:** Checkbox
+
+    When enabled, clicking an event on the frontend calendar opens a booking modal overlay instead of navigating to the event's individual WordPress page. This keeps the customer on the calendar page throughout the booking flow.
+
+    When disabled (the default), clicking a bookable event navigates to the event's permalink with the selected date pre-filled via a query parameter.
+  </Accordion>
+
+  <Accordion title="Show &quot;no availability&quot; modal for today">
+    **Option key:** `block_current_day`
+
+    **Type:** Checkbox
+
+    When enabled, today's date cannot be selected for booking. Clicking a same-day event on the frontend displays a modal informing the customer that online booking is unavailable for that day.
+
+    This is useful when same-day inventory is managed at a physical point of sale rather than online.
+  </Accordion>
+</AccordionGroup>
+
+### Pricing
+
+<AccordionGroup>
+  <Accordion title="Multiply person price by quantity">
+    **Option key:** `multiply_price_qty`
+
+    **Type:** Checkbox
+
+    Controls how person-type prices are totalled when a customer selects multiple tickets of the same type.
+
+    - **Enabled:** the price shown for a person type is multiplied by the quantity selected. For example, two Adult tickets at €10 each totals €20.
+    - **Disabled:** the per-person price is added once regardless of quantity. Useful when the price listed already represents the group total.
+  </Accordion>
+
+  <Accordion title="Multiply service price by quantity">
+    **Option key:** `multiply_service_price_qty`
+
+    **Type:** Checkbox
+
+    Controls whether service prices scale with the selected quantity in the same way as person prices.
+
+    - **Enabled:** a service priced at €5 selected twice totals €10.
+    - **Disabled:** the service price is applied once regardless of quantity.
+
+    <Note>
+      Services configured with **Price per ticket** multiply automatically by the total number of persons regardless of this setting. This option only affects services without per-ticket pricing.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Parking price per day">
+    **Option key:** `parking_price_per_day`
+
+    **Type:** Number (decimal)
+
+    Sets the daily rate charged for parking reservations made through the `[wpbooking_parking]` shortcode. The total is calculated by multiplying this value by the number of days the customer selects.
+
+    Set this to `0` to offer free parking while still capturing the reservation and license plate.
+  </Accordion>
+</AccordionGroup>
+
+### WPML integration
+
+<AccordionGroup>
+  <Accordion title="Base language for events">
+    **Option key:** `slave_language`
+
+    **Type:** Text (language code, e.g. `es`, `ca`, `fr`)
+
+    Only applies when WPML is active. When a language code is entered, the calendar API filters events so that only those originally created in that language are used as the source of truth. Translated versions of those events are then displayed to customers browsing in other languages.
+
+    Leave this field empty if you are not using WPML, or if you want all events to appear regardless of their creation language.
+
+    See [Multi-language support](/configuration/multilanguage) for full details on WPML compatibility.
+  </Accordion>
+</AccordionGroup>
+
+## Saving settings
+
+Click **Save Changes** at the bottom of the **WPBooking → Settings** page. Settings take effect immediately on the next page load — no plugin deactivation or cache clearing is required.
+
+<Tip>
+  If you use a full-page caching plugin (such as WP Super Cache or W3 Total Cache), purge the cache after changing settings so that the updated JavaScript configuration is delivered to visitors.
+</Tip>

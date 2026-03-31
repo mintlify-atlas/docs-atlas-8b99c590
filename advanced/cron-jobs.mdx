@@ -1,0 +1,108 @@
+---
+title: "Scheduled tasks"
+description: "WPBooking uses WordPress Cron to automatically clean up past events daily."
+---
+
+WPBooking registers a single WP-Cron job that removes expired calendar event instances once per day. This keeps the `wpbooking_events` option from growing indefinitely with stale entries.
+
+<Note>
+  WP-Cron does not run on a real system schedule — it fires when a WordPress page is visited. On low-traffic sites, the cleanup may not run every day. To guarantee a daily run, configure a real system cron to call `wp-cron.php` on a schedule:
+
+  ```bash
+  # Run WP-Cron every 5 minutes via system cron
+  */5 * * * * wget -q -O - https://example.com/wp-cron.php?doing_wp_cron > /dev/null 2>&1
+  ```
+</Note>
+
+---
+
+## Daily cleanup job
+
+**Hook name:** `wpbooking_delete_past_events`  
+**Schedule:** `daily` (once every 24 hours)
+
+The job is registered on the `wp` action hook, which runs on every frontend page load. The first time the hook fires after the plugin is activated, it schedules the recurring event:
+
+```php
+add_action('wp', 'wpbooking_schedule_event_deletion');
+
+function wpbooking_schedule_event_deletion() {
+    if (!wp_next_scheduled('wpbooking_delete_past_events')) {
+        wp_schedule_event(time(), 'daily', 'wpbooking_delete_past_events');
+    }
+}
+```
+
+The actual cleanup is performed by `wpbooking_delete_past_events_function()`, which is attached to the cron hook:
+
+```php
+add_action('wpbooking_delete_past_events', 'wpbooking_delete_past_events_function');
+
+function wpbooking_delete_past_events_function() {
+    $events = get_option('wpbooking_events', []);
+    $today = date('Y-m-d');
+
+    foreach ($events as $event_id => $event) {
+        $start = $event['start'] ?? '';
+        $end = $event['end'] ?? '';
+
+        if (($start <= $today && empty($end)) || ($end && $end < $today)) {
+            unset($events[$event_id]);
+        }
+    }
+
+    update_option('wpbooking_events', $events);
+}
+```
+
+### Deletion logic
+
+The function iterates every entry in the `wpbooking_events` option and removes an instance when either condition is true:
+
+- The event has **no end date** and `start` is on or before today.
+- The event has an end date and `end` is **strictly before** today (i.e. the end date has already passed as of midnight).
+
+Events whose end date equals today are **not** deleted — they are considered still current.
+
+---
+
+## Plugin deactivation
+
+When WPBooking is deactivated, the scheduled event is removed to avoid orphaned cron entries in the WordPress cron table:
+
+```php
+register_deactivation_hook(__FILE__, 'wpbooking_remove_scheduled_event');
+
+function wpbooking_remove_scheduled_event() {
+    $timestamp = wp_next_scheduled('wpbooking_delete_past_events');
+    wp_unschedule_event($timestamp, 'wpbooking_delete_past_events');
+}
+```
+
+Reactivating the plugin re-schedules the job on the next frontend page load.
+
+---
+
+## What the cron deletes
+
+The cron job removes **event instances** — the date entries stored in the `wpbooking_events` WordPress option. It does **not** delete the `wpbooking_event` CPT posts or any related WooCommerce products and orders.
+
+<Warning>
+  Once an event instance is removed by the cron, it cannot be recovered from the WordPress admin — the entry is gone from the database. If you need to retain historical booking data, disable the cron by removing or unhooking `wpbooking_schedule_event_deletion` from the `wp` action in a custom plugin. Note that the **Allow past events** setting in **WPBooking → Settings** only controls calendar display — it does not prevent the daily cleanup from deleting past event instances.
+</Warning>
+
+---
+
+## Checking scheduled events
+
+You can inspect the cron schedule from the WordPress admin using the [WP Crontrol](https://wordpress.org/plugins/wp-crontrol/) plugin, or via WP-CLI:
+
+```bash
+wp cron event list
+```
+
+To manually trigger the cleanup without waiting for the next scheduled run:
+
+```bash
+wp cron event run wpbooking_delete_past_events
+```

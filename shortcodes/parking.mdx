@@ -1,0 +1,68 @@
+---
+title: "[wpbooking_parking]"
+description: "Embed a parking reservation form that lets customers select dates and enter their license plate."
+---
+
+The `[wpbooking_parking]` shortcode renders a self-contained parking reservation form. Customers pick a date range, enter their license plate, and add the booking to their WooCommerce cart in one step.
+
+<Note>
+  The parking module requires the parking price to be configured before the form will calculate a total. Set **Parking price per day** in **WPBooking → Settings** (`parking_price_per_day`).
+</Note>
+
+## Usage
+
+```html
+[wpbooking_parking]
+```
+
+## What the form displays
+
+Once embedded, the form shows:
+
+- **Price per day** — pulled from `parking_price_per_day` in plugin settings and displayed at the top of the form.
+- **Date range picker** — a Flatpickr input in `range` mode. The customer selects a start date and an end date in a single interaction. The locale matches your WordPress language setting.
+- **License plate field** — a plain text input where the customer types their vehicle registration number.
+- **Running totals** — the number of days and the calculated total price update automatically as soon as the customer completes the date selection.
+- **Reserve button** — submits the form via AJAX and redirects to checkout on success.
+
+## Booking flow
+
+<Steps>
+  <Step title="Select dates">
+    The customer clicks the date field and uses the Flatpickr range picker to choose a start date and an end date. The total number of days and the total price appear immediately below the form.
+  </Step>
+  <Step title="Enter license plate">
+    The customer types their vehicle registration number into the **Number plate** field.
+  </Step>
+  <Step title="Add to cart">
+    The customer clicks **Reserve**. The form validates that both a date range and a license plate have been provided, then sends a POST request to the `wpbooking_add_to_cart_parking` AJAX handler with the following fields:
+
+    | Field | Description |
+    |---|---|
+    | `total_days` | Number of days in the selected range |
+    | `number_plate` | The customer's license plate value |
+    | `selected_days` | Human-readable date range string (e.g. `01/06/2025 - 07/06/2025`) |
+
+    The handler reads `parking_price_per_day` from plugin options, calculates `total_price = total_days × price_per_day`, and adds a WooCommerce cart item with the custom price and a description that includes the date range and plate number.
+  </Step>
+  <Step title="Checkout">
+    On a successful AJAX response the customer is redirected to `/checkout/` to complete payment through the standard WooCommerce flow.
+  </Step>
+</Steps>
+
+## Pricing calculation
+
+Total price is calculated as:
+
+```
+total_price = total_days × parking_price_per_day
+```
+
+The number of days is the difference between the end date and the start date in whole days. For example, selecting 1 June to 8 June gives 7 days.
+
+## Validation
+
+The form will show a warning and prevent submission if either of the following conditions is true:
+
+- No date range has been selected (total days is `0`).
+- The **Number plate** field is empty.

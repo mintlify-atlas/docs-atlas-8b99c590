@@ -1,0 +1,72 @@
+---
+title: "Introduction"
+description: "WPBooking is a WordPress plugin that brings a visual booking calendar to your site, fully integrated with WooCommerce for seamless payment processing."
+---
+
+## What is WPBooking?
+
+WPBooking adds a powerful, interactive booking calendar to any WordPress site. Administrators manage availability and events visually, while customers browse open dates and complete bookings through a familiar WooCommerce checkout flow.
+
+It is designed for event-based businesses — tours, workshops, experiences, and parking facilities — where availability needs to be tightly controlled and payments handled automatically.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Upload the plugin and get it activated in minutes
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Create your first bookable event end-to-end
+  </Card>
+  <Card title="Shortcodes" icon="code" href="/shortcodes/calendar">
+    Embed the calendar and booking forms on any page
+  </Card>
+  <Card title="REST API" icon="webhook" href="/advanced/rest-api">
+    Manage events programmatically via the REST API
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Visual calendar" icon="calendar">
+    Interactive FullCalendar view lets admins drag, create, and manage bookings at a glance
+  </Card>
+  <Card title="WooCommerce payments" icon="cart-shopping">
+    Every booking flows through WooCommerce — no separate payment setup required
+  </Card>
+  <Card title="Person types & services" icon="users">
+    Configure adults, children, and optional add-ons with individual pricing
+  </Card>
+  <Card title="Gift vouchers" icon="gift">
+    Sell gift vouchers that generate unique WooCommerce coupon codes automatically
+  </Card>
+  <Card title="Parking module" icon="square-parking">
+    Dedicated parking reservation form with license plate capture
+  </Card>
+  <Card title="Multi-language" icon="language">
+    Native support for Spanish, Catalan, and French, with WPML compatibility
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Install and activate">
+    Upload WPBooking to `/wp-content/plugins/` and activate it from the WordPress Plugins screen. WooCommerce must be installed and active.
+  </Step>
+  <Step title="Create events">
+    In the **WPBooking** admin menu, create Event posts — set dates, hours, pricing, and colors.
+  </Step>
+  <Step title="Configure persons and services">
+    Add Person types (e.g., Adult, Child) and optional Service add-ons, then assign them to events.
+  </Step>
+  <Step title="Embed on a page">
+    Add the `[wpbooking_calendar]` shortcode to any WordPress page. Customers see the calendar and can book directly.
+  </Step>
+</Steps>
+
+## Requirements
+
+- WordPress 5.8 or later
+- WooCommerce 6.0 or later
+- PHP 7.4 or later
+- GD extension enabled (required for gift voucher image generation)

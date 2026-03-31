@@ -1,0 +1,79 @@
+---
+title: "Installation"
+description: "Install and activate WPBooking on your WordPress site."
+---
+
+## Requirements
+
+Before installing WPBooking, confirm your environment meets the following requirements:
+
+- **WordPress** 5.8 or later
+- **WooCommerce** 6.0 or later (required for payment processing)
+- **PHP** 7.4 or later
+
+<Warning>
+  WooCommerce must be installed and active before activating WPBooking. Booking payments flow entirely through WooCommerce — the plugin will not function correctly without it.
+</Warning>
+
+<Note>
+  The PHP **GD extension** must be enabled if you plan to use gift vouchers. WPBooking generates voucher images using GD. Most managed WordPress hosts enable GD by default; check with your host if you are unsure.
+</Note>
+
+## Manual installation
+
+<Steps>
+  <Step title="Download the plugin">
+    Download or clone the `WPBooking` repository so that you have the plugin folder on your local machine.
+  </Step>
+
+  <Step title="Upload the plugin folder">
+    Upload the `WPBooking` folder to your WordPress installation at:
+
+    ```
+    /wp-content/plugins/WPBooking
+    ```
+
+    The folder must be named `WPBooking` and placed directly inside `plugins/` — not nested in a subdirectory.
+  </Step>
+
+  <Step title="Activate the plugin">
+    In your WordPress admin, go to **Plugins → Installed Plugins**. Find **WPBooking** in the list and click **Activate**.
+  </Step>
+
+  <Step title="Verify the admin menu">
+    After activation, a **WPBooking** entry appears in the left-hand admin menu. Expand it to confirm the following submenu items are present:
+
+    - **WPBooking** (top-level — opens the admin calendar view)
+    - **Events**
+    - **Persons**
+    - **Services**
+    - **Settings**
+  </Step>
+
+  <Step title="Confirm WooCommerce is active">
+    Go to **Plugins → Installed Plugins** and verify that WooCommerce shows a status of **Active**. If WooCommerce is deactivated, booking payments will not work.
+  </Step>
+</Steps>
+
+## What happens after activation
+
+WPBooking registers three custom post types in WordPress:
+
+| Post type | Purpose |
+| :--- | :--- |
+| `wpbooking_event` | Defines bookable events with dates, hours, and pricing |
+| `wpbooking_person` | Defines attendee types (e.g., adults, children) with per-type pricing |
+| `wpbooking_service` | Defines optional add-ons that can be attached to events |
+
+The plugin also registers its REST API endpoints, enqueues the FullCalendar library, and sets up the WooCommerce order hooks needed to confirm and manage bookings.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Create your first bookable event and embed it on a page
+  </Card>
+  <Card title="Shortcodes" icon="code" href="/shortcodes/calendar">
+    Embed the calendar and other booking forms using shortcodes
+  </Card>
+</CardGroup>

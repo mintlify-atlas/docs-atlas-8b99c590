@@ -1,0 +1,84 @@
+---
+title: "Services"
+description: "Services are optional add-ons that customers can include with their booking — such as equipment rental, meals, or transport."
+---
+
+## What is a service?
+
+A service is a WordPress **Custom Post Type** registered under the key `wpbooking_service`. It represents an optional extra that customers can add to their booking — for example, equipment rental, a meal package, transport, or a guided tour upgrade.
+
+Services are created in **WPBooking → Services** and assigned to events. When a customer opens the booking page for an event, all services assigned to that event appear below the person type selectors. Each service is optional; customers choose whether to include it and, if quantity controls are enabled, how many they want.
+
+## Service fields
+
+| Field | Meta key | Description |
+|---|---|---|
+| **Title** | *(post title)* | The service name shown in the booking form. |
+| **Price** | `_price` | Base price for the service. How this value scales depends on `_price_per_ticket` and the `multiply_service_price_qty` setting. |
+| **Price per ticket** | `_price_per_ticket` | When set to `1`, the price is multiplied by both the service quantity **and** the total number of persons selected. See pricing details below. |
+| **Min** | `_min` | Minimum quantity the customer must select if they choose this service. |
+| **Max** | `_max` | Maximum quantity the customer can select. |
+| **Assigned events** | `_assigned_events` | Array of event post IDs this service applies to. |
+| **Show price** | `_show_price` | Controls whether the service price is displayed in the booking form. Defaults to `1` (shown). |
+| **Show quantity selector** | `_show_quantity` | Controls whether a quantity input appears for the service. Defaults to `1` (shown). When disabled, the service acts as a simple on/off add-on. |
+| **Service options** | `_service_options` | Array of sub-options, each with a `description` and `price`. Lets customers pick a variant of the service (e.g., "Standard" vs "Premium"). |
+
+## How pricing works
+
+The service line total is calculated at checkout as follows:
+
+```
+// Price per ticket is ON
+line_total = _price × service_quantity × total_persons_count
+
+// Price per ticket is OFF, multiply_service_price_qty is ON
+line_total = _price × service_quantity
+
+// Price per ticket is OFF, multiply_service_price_qty is OFF
+line_total = _price
+```
+
+<Tip>
+Use **price per ticket** for services that logically apply to every person — for example, a meal add-on where each attendee needs one. Use the flat price mode for services that cover the whole group, like a shared minibus transfer.
+</Tip>
+
+## Service options
+
+Service options let you offer variants of a service within a single entry. Each option has two fields:
+
+- **Description** — the label shown to the customer (e.g., "Standard", "Premium", "Vegetarian").
+- **Price** — an additional amount added on top of the base service price when this option is selected.
+
+If a customer selects an option, the booking form displays the option description instead of the service title, and the line total becomes:
+
+```
+displayed_price = _price + option_price
+```
+
+Options with an empty description are not displayed to the customer. An option price of `0` is shown as "Free".
+
+A service with no options (or all options having empty descriptions) displays only the service title and its base price.
+
+### Example service options structure
+
+```json
+[
+  { "description": "Standard",  "price": "0" },
+  { "description": "Premium",   "price": "15.00" }
+]
+```
+
+In this example, choosing "Standard" adds the base price only. Choosing "Premium" adds the base price plus 15.00.
+
+## Display settings
+
+Two display flags give you control over the booking form UI without removing the service entirely:
+
+- **Show price** (`_show_price`) — uncheck to hide the price next to the service name. Useful when pricing is communicated elsewhere or included in the event price.
+- **Show quantity selector** (`_show_quantity`) — uncheck to hide the quantity input. The service becomes a simple checkbox-style add-on with a fixed quantity of 1.
+
+Both settings default to enabled (checked).
+
+## Assigning services to events
+
+Like person types, a service can be assigned to multiple events at once. Open the service in **WPBooking → Services** and select the relevant events in the **Assign to events** metabox. The service will then appear on the booking form for every checked event.

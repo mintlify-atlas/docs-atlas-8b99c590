@@ -1,0 +1,56 @@
+---
+title: "Person types"
+description: "Person types define the categories of attendees for an event — such as Adults, Children, or Seniors — each with their own pricing."
+---
+
+## What is a person type?
+
+A person type is a WordPress **Custom Post Type** registered under the key `wpbooking_person`. It represents a category of attendee — for example, "Adult", "Child", or "Senior" — and defines the price and quantity limits for that category.
+
+Person types are created in **WPBooking → Persons** and then assigned to one or more events. When a customer opens the booking page for an event, the booking form displays all person types that are assigned to that event, in the order you specify.
+
+## Person type fields
+
+| Field | Meta key | Description |
+|---|---|---|
+| **Title** | *(post title)* | The label shown in the booking form (e.g., "Adult", "Child", "Senior"). |
+| **Price** | `_price` | The price for one unit of this person type. How this value is applied depends on the `multiply_price_qty` setting (see below). |
+| **Min** | `_min` | Minimum quantity the customer must select. Leave empty for no minimum. |
+| **Max** | `_max` | Maximum quantity the customer can select. Leave empty for no maximum. |
+| **Order** | `_order` | Integer controlling the display order of this person type in the booking form. Lower values appear first. |
+| **Assigned events** | `_assigned_events` | Array of event post IDs this person type applies to. The person type only appears on the booking forms of the events listed here. |
+
+## How pricing works
+
+By default, each person type contributes its `_price` to the booking total **once per booking**, regardless of how many of that type are selected. This suits scenarios where the price covers the full group rather than individuals.
+
+When the **Multiply price by quantity** option (`multiply_price_qty`) is enabled in **WPBooking → Settings**, the price is multiplied by the quantity the customer selects:
+
+```
+line_total = _price × quantity   (when multiply_price_qty is on)
+line_total = _price              (when multiply_price_qty is off)
+```
+
+For example, if "Adult" has a price of 25.00 and a customer selects 3 adults:
+
+- With `multiply_price_qty` **on**: line total = 75.00
+- With `multiply_price_qty` **off**: line total = 25.00
+
+<Note>
+You need at least one person type assigned to an event for the booking form to work. Without a person type, customers have nothing to select and cannot add the event to the cart.
+</Note>
+
+## Quantity limits
+
+The `_min` and `_max` fields let you enforce selection constraints per person type:
+
+- Set **Min** to `1` on your primary person type (e.g., "Adult") to require at least one selection before checkout is allowed.
+- Set **Max** to limit group size — for example, capping "Child" at `4` for a family package.
+
+If both fields are left empty, the customer can enter any non-negative quantity.
+
+## Assigning person types to events
+
+A person type can be assigned to multiple events simultaneously. This is useful when the same attendee categories and pricing apply across several events — you define the person type once and link it wherever needed.
+
+To assign a person type, open the person type in **WPBooking → Persons** and check the events you want it to appear on in the **Assign to events** metabox.

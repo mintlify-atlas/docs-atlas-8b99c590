@@ -1,0 +1,64 @@
+---
+title: "[wpbooking_calendar]"
+description: "Embed the main booking calendar on any WordPress page or post."
+---
+
+The `[wpbooking_calendar]` shortcode renders an interactive FullCalendar view that shows all enabled events color-coded by type. Customers can click an event to start the booking flow, while admins get additional controls to create and rearrange events directly on the calendar.
+
+<Tip>
+  Place this shortcode on a dedicated "Book Now" page so customers always know where to find availability.
+</Tip>
+
+## Usage
+
+```html
+[wpbooking_calendar]
+```
+
+## List view variant
+
+The `[wpbooking_calendar_list]` shortcode displays the same events as a chronological list rather than a full month grid. It shows the next six upcoming enabled events, each with start and end dates and times. Use it on a homepage or sidebar widget area where a full calendar would be too large.
+
+```html
+[wpbooking_calendar_list]
+```
+
+## How the calendar works
+
+The calendar is powered by **FullCalendar** and loads all events that have been enabled in **WPBooking → Events**. Each event is rendered in the color you configured for that event type, making it easy for customers to distinguish between activity types at a glance.
+
+The calendar range starts at the first day of the current month and extends one year forward. When `allow_past_events` is enabled the lower bound is removed and past events remain visible.
+
+## Booking flow
+
+<Steps>
+  <Step title="Select a date">
+    The customer clicks an event date on the calendar. Depending on the `show_modal_on_click` setting, a booking modal opens immediately or the customer is taken to the event's single page.
+  </Step>
+  <Step title="Choose person types and services">
+    Inside the modal or on the event page the customer selects the number of tickets for each person type (Adult, Child, etc.) and any optional add-on services. The total price updates in real time.
+  </Step>
+  <Step title="Add to cart">
+    The customer clicks **Reserve**. The plugin submits the selection via the `wpbooking_add_to_cart` AJAX handler, which creates a WooCommerce cart item with a custom price and a human-readable line-item description.
+  </Step>
+  <Step title="Checkout">
+    The customer completes the standard WooCommerce checkout. Payment is processed by whichever payment gateway you have configured.
+  </Step>
+</Steps>
+
+## Admin vs. customer view
+
+| Visitor type | Calendar behaviour |
+|---|---|
+| **Admin** | Full calendar with drag-and-drop event editing. Admins can move events to new dates and create new events directly on the calendar. |
+| **Customer** | Read-only view showing only available (enabled) dates. Past dates are hidden unless `allow_past_events` is turned on. |
+
+## Settings that affect the calendar
+
+The following options are controlled from **WPBooking → Settings** and are passed to the calendar JavaScript automatically.
+
+| Setting key | Effect |
+|---|---|
+| `show_modal_on_click` | When enabled, clicking an event date opens a booking modal instead of navigating to the event's single page. |
+| `block_current_day` | When enabled, the current day is blocked and customers cannot book same-day. |
+| `allow_past_events` | When enabled, past events remain visible on the calendar. When disabled (the default), the calendar starts from the first day of the current month. |

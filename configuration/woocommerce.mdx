@@ -1,0 +1,94 @@
+---
+title: "WooCommerce integration"
+description: "How WPBooking connects with WooCommerce for payments, orders, and cart management."
+---
+
+WPBooking delegates all payment processing, cart management, and order tracking to WooCommerce. Every booking — whether for an event, a gift voucher, or a parking reservation — flows through the standard WooCommerce checkout. You do not need to configure any payment logic inside WPBooking itself.
+
+<Note>
+  No special WooCommerce configuration is required beyond having an active payment gateway. Install WooCommerce, configure your preferred gateway, and WPBooking handles the rest automatically.
+</Note>
+
+## Virtual placeholder product
+
+WPBooking does not create individual WooCommerce products for each event. Instead, it uses a single virtual WooCommerce product with the slug `wpbooking-producto-ficticio` as a placeholder for every booking added to the cart.
+
+This product is created automatically the first time a customer adds a booking to the cart, if it does not already exist. It is configured as:
+
+- **Virtual** — no shipping is required
+- **Sold individually** — only one instance is added per cart action
+- **Price: 0** — the actual booking price is applied dynamically at cart calculation time
+
+You do not need to create, manage, or publish this product manually. Do not delete it or change its slug, as WPBooking relies on it to function.
+
+## Cart behavior
+
+When a customer completes a booking form and clicks the reserve button, WPBooking calls a WordPress AJAX handler that builds the cart item and passes it to `WC()->cart->add_to_cart()`.
+
+Each cart item carries custom data:
+
+| Field | Description |
+|---|---|
+| `custom_price` | The calculated total for the booking (persons × prices + services) |
+| `custom_name` | A formatted summary including the event title, date, start/end times, person types, quantities, and services selected |
+| `event_id` | The WordPress post ID of the booked event |
+| `date` | The date the customer selected |
+| `personas` | Associative array of person-type IDs and quantities |
+| `services` | Associative array of service IDs and quantities |
+
+WooCommerce's `woocommerce_before_calculate_totals` hook applies the custom price to the placeholder product before totals are calculated, so the correct amount is always charged at checkout. The cart item name is also overridden via `woocommerce_cart_item_name` so customers see a readable booking summary rather than the generic product title.
+
+### Gift voucher cart items
+
+Gift vouchers added via the `[wpbooking_gift_events]` shortcode follow the same cart flow. The item is flagged internally with `gift: true` so the order processing hooks can identify it and trigger coupon generation after payment.
+
+### Parking cart items
+
+Parking reservations added via the `[wpbooking_parking]` shortcode calculate the total as `parking_price_per_day × number of days selected` and include the license plate in the cart item name.
+
+## Order management
+
+After a customer completes checkout, the resulting WooCommerce order contains the full booking summary as the line item name.
+
+### Custom order columns
+
+WPBooking adds two custom columns to the **WooCommerce → Orders** screen:
+
+| Column | Content |
+|---|---|
+| **Tickets** | The plain-text booking summary for each line item (event title, date, persons, services) |
+| **Coupon** | Any gift voucher coupon code generated for this order, or "No cupons" if none was generated |
+
+These columns appear after the **Date** column and give you a booking overview without opening each order individually.
+
+### Searching orders by coupon code
+
+You can search the WooCommerce Orders screen by gift voucher coupon code. Enter the coupon code (e.g. `CUPON_abc123...`) in the search field and WPBooking's query filter matches it against the `_wpb_generated_coupon` order meta field.
+
+## Gift voucher coupon generation
+
+When an order containing a gift voucher item is marked as complete and the confirmation email is sent to the customer, WPBooking automatically:
+
+<Steps>
+  <Step title="Detects the gift item">
+    The `woocommerce_email_order_details` hook fires when WooCommerce sends the customer order confirmation. WPBooking checks each line item for the `_wpb_gift` meta flag.
+  </Step>
+  <Step title="Generates a unique coupon code">
+    A WooCommerce coupon is created with a randomly generated code in the format `CUPON_[unique_id]`. The coupon is configured as:
+    - **Type:** Fixed cart discount
+    - **Amount:** Equal to the gift voucher order total
+    - **Individual use:** Yes
+    - **Usage limit:** 1
+    - **Expiry:** One year from the date of purchase
+  </Step>
+  <Step title="Includes the coupon in the email">
+    The coupon code is printed directly in the order confirmation email along with a personalized gift voucher image. The customer can then use this code at checkout to redeem the full voucher amount against a future booking.
+  </Step>
+  <Step title="Records the coupon on the order">
+    The coupon code is saved as `_wpb_generated_coupon` order meta, which prevents duplicate coupons from being generated if the email is resent, and makes the code searchable from the Orders screen.
+  </Step>
+</Steps>
+
+<Warning>
+  Coupon generation requires the PHP **GD extension** to be enabled on your server. If GD is unavailable, WPBooking falls back to a static gift voucher image and still sends the coupon code as text, but the personalized image will not be generated.
+</Warning>

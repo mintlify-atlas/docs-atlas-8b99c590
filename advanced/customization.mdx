@@ -1,0 +1,167 @@
+---
+title: "Customization"
+description: "Extend WPBooking behavior through WordPress hooks and template overrides."
+---
+
+WPBooking is built around standard WordPress extension points. You can override templates, read the JavaScript global object to integrate with your own scripts, and hook into the AJAX actions that power the booking flow.
+
+<Note>
+  Do not edit plugin files directly. Your changes will be overwritten on the next plugin update. Use a child theme or a dedicated custom plugin for all template overrides and hook customizations.
+</Note>
+
+---
+
+## Template structure
+
+All output templates live under the plugin's `templates/` directory, organized into two subdirectories:
+
+```
+templates/
+├── shortcode/
+│   ├── wpbooking-calendar.php
+│   ├── wpbooking-gift-events.php
+│   ├── wpbooking-parking.php
+│   └── wpbooking-calendar-list.php
+└── views/
+    └── event/
+        └── single-wpbooking-event.php
+```
+
+| Template | Shortcode | Description |
+|---|---|---|
+| `templates/shortcode/wpbooking-calendar.php` | `[wpbooking_calendar]` | Main FullCalendar output |
+| `templates/shortcode/wpbooking-gift-events.php` | `[wpbooking_gift_events]` | Gift voucher event listing |
+| `templates/shortcode/wpbooking-parking.php` | `[wpbooking_parking]` | Parking reservation form |
+| `templates/shortcode/wpbooking-calendar-list.php` | `[wpbooking_calendar_list]` | Calendar list view |
+| `templates/views/event/single-wpbooking-event.php` | _(single post)_ | Individual event booking page |
+
+Each shortcode handler uses `ob_start()` / `ob_get_clean()` to capture the template output, so you can place shortcodes anywhere WordPress renders content.
+
+---
+
+## The `WPBookingData` JavaScript object
+
+WPBooking passes configuration from PHP to JavaScript using `wp_localize_script()`. The data is attached to the `script-wpbooking` handle and available globally as `WPBookingData` on any page where the plugin's scripts are loaded.
+
+From `WPBooking.php`:
+
+```php
+wp_localize_script('script-wpbooking', 'WPBookingData', [
+    'ajax_url'                          => admin_url('admin-ajax.php'),
+    'start_calendar'                    => $allow_past_events ? null : START_CALENDAR_WPBOOKING,
+    'end_calendar'                      => END_CALENDAR_WPBOOKING,
+    'is_admin'                          => is_admin(),
+    'lang'                              => LANG_WPBOOKING,
+    'nonce'                             => wp_create_nonce('wp_rest'),
+    'error_message'                     => __wpb('An error occurred while saving the event'),
+    'error_select_person_or_service'    => __wpb('You must select at least one person or service'),
+    'error_dates_and_plate_number'      => __wpb('You must select a date range and enter a number plate'),
+    'show_modal_on_click'               => !empty($options['show_modal_on_click']),
+    'block_current_day'                 => !empty($options['block_current_day']),
+    'allow_past_events'                 => !empty($options['allow_past_events']),
+]);
+```
+
+### Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `ajax_url` | `string` | WordPress AJAX endpoint (`/wp-admin/admin-ajax.php`) |
+| `start_calendar` | `string \| null` | Calendar range start (`Y-m-01` of the current month), or `null` when `allow_past_events` is enabled |
+| `end_calendar` | `string` | Calendar range end — one year from the first of the current month |
+| `is_admin` | `boolean` | `true` on WordPress admin pages |
+| `lang` | `string` | Active language code (from WPML, Polylang, or `get_locale()`) |
+| `nonce` | `string` | WordPress REST API nonce (`wp_rest`) for use as the `X-WP-Nonce` header |
+| `show_modal_on_click` | `boolean` | When `true`, clicking a calendar event opens a modal instead of navigating to the booking URL |
+| `block_current_day` | `boolean` | When `true`, today's date is not bookable |
+| `allow_past_events` | `boolean` | When `true`, past events are shown and bookable |
+
+Access any property from your own JavaScript:
+
+```js
+const nonce = WPBookingData.nonce;
+const ajaxUrl = WPBookingData.ajax_url;
+const lang = WPBookingData.lang;
+```
+
+---
+
+## AJAX endpoints
+
+WPBooking registers three WordPress AJAX actions for frontend booking. All three accept both authenticated and unauthenticated (guest) requests via `wp_ajax_nopriv_*`.
+
+### `wpbooking_add_to_cart`
+
+Adds a regular event booking to the WooCommerce cart.
+
+**Required POST fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `event_id` | `integer` | The `wpbooking_event` post ID |
+| `date` | `string` | Selected booking date (`Y-m-d`) |
+| `personas_json` | `string` | JSON-encoded object mapping person post IDs to quantities |
+| `services_json` | `string` | JSON-encoded object mapping service post IDs to quantities |
+| `service_options_json` | `string` | _(optional)_ JSON-encoded object mapping service post IDs to selected option indexes |
+
+### `wpbooking_add_to_cart_gift`
+
+Adds a gift voucher selection to the WooCommerce cart.
+
+**Required POST fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `personas_json` | `string` | JSON-encoded array of objects, each with `id`, `qty`, `person_name`, and `event_name` |
+
+### `wpbooking_add_to_cart_parking`
+
+Adds a parking reservation to the WooCommerce cart.
+
+**Required POST fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `total_days` | `integer` | Number of parking days selected |
+| `number_plate` | `string` | Vehicle number plate |
+| `selected_days` | `string` | Human-readable summary of selected days |
+
+All three handlers return a standard `wp_send_json_success()` or `wp_send_json_error()` response.
+
+---
+
+## Adding a language
+
+WPBooking uses its own lightweight translation system. To add a new language, create a file at `lang/{locale}.php` inside the plugin directory that returns an associative PHP array:
+
+```php
+<?php
+// lang/es.php
+return [
+    'Date'                          => 'Fecha',
+    'Hour start'                    => 'Hora de inicio',
+    'Hour end'                      => 'Hora de fin',
+    'Number plate'                  => 'Matrícula',
+    'Buy Gift Voucher'              => 'Comprar bono regalo',
+    'Buy Parking'                   => 'Comprar parking',
+    'Invalid request'               => 'Petición no válida',
+    'Event added to cart successfully' => 'Evento añadido al carrito correctamente',
+    'You must select at least one person or service' => 'Debes seleccionar al menos una persona o servicio',
+    'You must select a date range and enter a number plate' => 'Debes seleccionar un rango de fechas e introducir una matrícula',
+    'An error occurred while saving the event' => 'Ha ocurrido un error al guardar el evento',
+];
+```
+
+The active locale is determined at plugin load via WPML's `ICL_LANGUAGE_CODE`, Polylang's `pll_current_language()`, or WordPress's `get_locale()` — in that order. The `__wpb($key)` helper returns the translated string, falling back to `$key` itself when no translation is found.
+
+<Steps>
+  <Step title="Identify the locale code">
+    Check which locale code your site uses. For a Spanish site it is typically `es`; for French, `fr`. You can find it by adding `<?php echo get_locale(); ?>` to a template temporarily, or by checking **Settings → General → Site Language** in the WordPress admin.
+  </Step>
+  <Step title="Create the language file">
+    Create `lang/{locale}.php` inside the WPBooking plugin directory. Copy an existing language file as a starting point and translate each string value.
+  </Step>
+  <Step title="Test the output">
+    Visit a page with a WPBooking shortcode. Alert messages, button labels, and booking detail lines should now appear in your language.
+  </Step>
+</Steps>

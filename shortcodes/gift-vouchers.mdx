@@ -1,0 +1,69 @@
+---
+title: "[wpbooking_gift_events]"
+description: "Display a gift voucher purchase page where customers can buy vouchers redeemable for future bookings."
+---
+
+The `[wpbooking_gift_events]` shortcode renders a gift voucher purchase page. It lists all enabled events that allow reservations, lets the buyer choose person types and quantities, and then adds a gift item to the WooCommerce cart. When the order is completed, the plugin automatically generates a unique coupon code and includes it in the order confirmation email.
+
+<Note>
+  Customers can apply the coupon code at checkout to discount a future booking. The coupon is created as a WooCommerce fixed-cart discount equal to the amount paid for the voucher.
+</Note>
+
+## Usage
+
+```html
+[wpbooking_gift_events]
+```
+
+## What the page displays
+
+The shortcode queries all `wpbooking_event` posts that are both **enabled** and have `_can_reserve` set to `1`. Each matching event is rendered as a colour-coded card (using the event's configured background and text colour) containing:
+
+- The event title.
+- A row for each person type assigned to that event, showing the person type name, its price, and `+` / `−` quantity controls with configurable minimum and maximum values.
+
+A running **Total price** counter at the bottom of the page updates as the buyer adjusts quantities.
+
+## Gift purchase flow
+
+<Steps>
+  <Step title="Select event and person types">
+    The buyer browses the list of events and uses the quantity controls to select how many tickets of each person type to include in the voucher. They can mix person types across multiple events in a single purchase.
+  </Step>
+  <Step title="Add to cart">
+    The buyer clicks **Reserve**. The form validates that at least one person type has a quantity greater than zero, then submits the selection via the `wpbooking_add_to_cart_gift` AJAX handler.
+
+    The handler groups the selected person types by event, calculates the total price, and adds a single WooCommerce cart item tagged with `_wpb_gift = true`. The line-item name lists each event and person type combination so it is readable in the cart and on the order.
+  </Step>
+  <Step title="Checkout">
+    The buyer completes the standard WooCommerce checkout and pays the total voucher amount.
+  </Step>
+  <Step title="Coupon generated on order completion">
+    When WooCommerce marks the order as complete, the `woocommerce_email_order_details` hook fires. The plugin scans the order items for any item with `_wpb_gift = true` and, if found, automatically creates a WooCommerce coupon with the following properties:
+
+    | Property | Value |
+    |---|---|
+    | Coupon code | `CUPON_` + unique ID (e.g. `CUPON_6840fa3b2e17c`) |
+    | Discount type | Fixed cart discount |
+    | Amount | Equal to the order item total |
+    | Usage limit | 1 (single-use) |
+    | Expiry | 1 year from the date the order is completed |
+
+    The coupon code is stored against the order as `_wpb_generated_coupon` so it can be found later in the **WooCommerce → Orders** list.
+  </Step>
+  <Step title="Confirmation email sent">
+    The order confirmation email includes the coupon code in large, bold text along with a personalised gift voucher image showing the code, the validity date, and the purchased person types.
+  </Step>
+</Steps>
+
+## Gift voucher image
+
+When an order containing a gift item is completed, the plugin generates a personalised JPEG image using the GD graphics library. The image is based on the template at `assets/images/xecregal.jpg` and has the coupon code and expiry date rendered on top using the bundled `baloobhai-bold.ttf` font.
+
+<Warning>
+  The GD PHP extension must be enabled on your server for the personalised gift voucher image to be generated. If GD is unavailable, the plugin catches the error and falls back to the unmodified base image (`assets/images/xecregal.jpg`) instead. Enable the `php-gd` extension in your server's PHP configuration to ensure customers always receive a personalised image.
+</Warning>
+
+## Finding generated coupons in the admin
+
+The plugin adds a **Coupon** column to the **WooCommerce → Orders** table. You can also search the orders list by coupon code — the plugin hooks into `pre_get_posts` to match the `_wpb_generated_coupon` order meta against the search term.

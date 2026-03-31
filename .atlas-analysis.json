@@ -1,0 +1,83 @@
+{
+  "projectType": "saas",
+  "projectName": "WPBooking",
+  "projectDescription": "A WordPress plugin that adds a visual booking calendar with full WooCommerce integration, enabling administrators to manage events, person types, and services with built-in payment processing.",
+  "theme": "almond",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/events",
+              "concepts/persons",
+              "concepts/services"
+            ]
+          },
+          {
+            "group": "Shortcodes",
+            "pages": [
+              "shortcodes/calendar",
+              "shortcodes/parking",
+              "shortcodes/gift-vouchers"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/woocommerce",
+              "configuration/multilanguage"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/rest-api",
+              "advanced/cron-jobs",
+              "advanced/customization"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Visual interactive booking calendar powered by FullCalendar",
+    "Full WooCommerce integration for payments and order management",
+    "Configurable event types with custom colors, hours, and pricing",
+    "Flexible person type management (adults, children, etc.) with per-ticket pricing",
+    "Optional add-on services with quantity controls and sub-options",
+    "Parking reservation module with license plate tracking",
+    "Gift voucher system with auto-generated coupon codes and custom images",
+    "Multi-language support for Spanish, Catalan, and French",
+    "WPML compatibility for multilingual WordPress sites",
+    "Daily cron job for automatic past-event cleanup",
+    "REST API for event management"
+  ],
+  "publicApiSurface": [
+    "GET /wp-json/wpbooking/v1/events",
+    "POST /wp-json/wpbooking/v1/events",
+    "DELETE /wp-json/wpbooking/v1/events/{id}",
+    "[wpbooking_calendar]",
+    "[wpbooking_gift_events]",
+    "[wpbooking_parking]",
+    "[wpbooking_calendar_list]",
+    "wp_ajax_wpbooking_add_to_cart",
+    "wp_ajax_wpbooking_add_to_cart_gift",
+    "wp_ajax_wpbooking_add_to_cart_parking"
+  ]
+}
